@@ -77,4 +77,15 @@ untuk Android, atau `aarch64-unknown-linux-gnu` untuk Linux host. Untuk Android
 Termux, gunakan `export ANDROID_NDK_HOME=<path>` sebelum `cargo build` atau gunakan
 binary yang sudah ada di `cfsolve.zip`.
 
+## Mode Rust-only untuk Turnstile
+
+Secara default (`CF_RUST_ONLY=1`), task Turnstile hanya diselesaikan oleh binary
+`cfsolve` (Rust). Fallback browser Turnstile dan CF WAF tidak dijalankan. Jika
+`cfsolve` gagal, endpoint langsung mengembalikan error (`CF_MANAGED_WIDGET` atau
+`ERROR_CAPTCHA_UNSOLVABLE`) supaya client bisa memutuskan rotasi sendiri.
+
+Set `CF_RUST_ONLY=0` di environment untuk mengaktifkan kembali fallback browser
+dan CF WAF seperti sebelumnya. Field `browserFirst` pada payload task juga
+diabaikan selama mode Rust-only aktif.
+
 Detail lagi lihat `REFERENCE.md` section 10–11.

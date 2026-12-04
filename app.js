@@ -26,6 +26,11 @@ const MAX_ACTIVE = 1;
 const MAX_QUEUE = 8;
 const APP_VERSION = "2026-11-26.7";
 
+// Mode Rust-only: binary cfsolve adalah satu-satunya solver Turnstile.
+// Fallback browser/WAF tidak dijalankan. Set CF_RUST_ONLY=0 untuk
+// mengaktifkan kembali fallback lama.
+const RUST_ONLY = process.env.CF_RUST_ONLY !== "0";
+
 // Browser Turnstile solver memakai Chromium; jalankan satu per satu agar tidak
 // saling berebut memori/CPU di container Railway.
 let browserTurnstileChain = Promise.resolve();
@@ -419,7 +424,7 @@ const solveHandler = async (req, res) => {
                 } else {
                     // Opsional: browser solver lebih dulu untuk Turnstile. Berguna saat
                     // Railway IP kena managed widget dan cfsolve selalu salah kelas.
-                    const browserFirst = type === "turnstile" && (
+                    const browserFirst = !RUST_ONLY && type === "turnstile" && (
                         task.browserFirst === true || task.browserFirst === 1
                         || String(task.browserFirst) === "1"
                         || process.env.TURNSTILE_BROWSER_FIRST === "1");
@@ -478,6 +483,13 @@ const solveHandler = async (req, res) => {
                         // cfsolve turnstile harus dicoba dengan browser sungguhan dulu.
                         if (type !== "turnstile") throw e;
                         const managedErr = redactSecrets(e.message, [proxy, cookies]).slice(0, 300);
+                        if (RUST_ONLY) {
+                            console.log(`[CF] Task ${taskId}: cfsolve gagal di rust-only mode; fallback dimatikan`);
+                            const wrapped = new Error(`cfsolve gagal (rust-only): ${managedErr}`);
+                            wrapped.cfManagedWidget = Boolean(e.cfManagedWidget);
+                            wrapped.cfSolverFailed = true;
+                            throw wrapped;
+                        }
                         let browserErr = null;
                         if (browserFirstTried) {
                             browserErr = new Error("browser-first already failed");
