@@ -44,4 +44,37 @@ panjang antrean, jumlah profil, serta ketersediaan `cfsolve` dan browser runner.
 Untuk menghindari `spawn EAGAIN` pada Railway, hanya satu task yang berjalan
 aktif per instance (`MAX_ACTIVE=1`); task lain menunggu di antrean.
 
-Detail investigasi ada di `REFERENCE.md` section 10–11.
+## Menjalankan binary `challenge` secara lokal
+
+Binary `challenge` di-compiled untuk target `aarch64-linux-android` (Termux) maupun
+`x86_64-unknown-linux-gnu` (Linux desktop). Dapat dijalankan dengan argumen berikut:
+
+```sh
+# Solve Turnstile widget di halaman tertentu (blank-page mode):
+challenge --page https://example.com/login /tmp/out \
+  --solve --sitekey 0x4AAAAAAA3a78IiE1GGrmei \
+  --blank-page --fingerprint profiles/safari-26-ios.json
+
+# Dengan proxy:
+challenge --page https://example.com/login /tmp/out \
+  --solve --sitekey 0x4AAAAAAA3a78IiE1GGrmei \
+  --blank-page --fingerprint profiles/safari-26-ios.json \
+  --proxy http://user:pass@host:port
+
+# Tanpa proxy (direct):
+challenge --page https://example.com/login /tmp/out \
+  --solve --sitekey 0x4AAAAAAA3a78IiE1GGrmei \
+  --blank-page --fingerprint profiles/safari-26-ios.json
+```
+
+Output akan mencetak token Turnstile atau `cf_clearance=...` saat challenge page
+terdeteksi. Flag `--proxy` menerima `http://`, `https://`, `socks5://`, atau
+`socks5h://`. Pastikan `ANDROID_NDK_HOME` atau target kompatibel jika dijalankan
+di platform non-Android.
+
+Catatan: binary ini memerlukan BoringSSL (vendored) dan target `aarch64-linux-android`
+untuk Android, atau `aarch64-unknown-linux-gnu` untuk Linux host. Untuk Android
+Termux, gunakan `export ANDROID_NDK_HOME=<path>` sebelum `cargo build` atau gunakan
+binary yang sudah ada di `cfsolve.zip`.
+
+Detail lagi lihat `REFERENCE.md` section 10–11.
